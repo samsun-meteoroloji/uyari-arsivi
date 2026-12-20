@@ -34,7 +34,8 @@ let OTURUM = null;                       // giriş yapmış kullanıcı
 let ROL = null;                          // "yukleyen" | "mudur" | "duzenleyen" | null (sunucu belirler)
 const EPOSTA_ALAN = "mgm.gov.tr";        // girişte yalnızca kullanıcı adı yazılınca eklenir
 const girisEposta = (v) => { v = String(v || "").trim().toLowerCase(); return v.includes("@") ? v : v + "@" + EPOSTA_ALAN; };
-const sifreDegistirir = () => ROL === "mudur" || ROL === "duzenleyen";
+const KENDI_SIFRE = ["ilknuryorukoglu@" + EPOSTA_ALAN, "ibrahimtemizgul@" + EPOSTA_ALAN];   // izleme hesabı olup kendi şifresini değiştirebilenler
+const sifreDegistirir = () => ROL === "mudur" || ROL === "duzenleyen" || (!!OTURUM && KENDI_SIFRE.includes(String(OTURUM.email || "").toLowerCase()));
 Object.defineProperty(AYAR, "bugun", { get: () => new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Istanbul" }).format(new Date()) });
 const genis = () => window.matchMedia("(min-width:860px)").matches;
 // Android Chrome ve iOS, sayfa içine gömülü PDF göstermez (bozuk sayfa simgesi çıkar): oralarda önizleme yerine PDF görüntüleyici kullanılır
