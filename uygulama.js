@@ -616,7 +616,7 @@ async function sayfaKayit(id) {
           <div class="dugmeler">
             <a class="dugme d-ana" id="pdfAc" href="#/kayit/${k.id}" target="_blank" rel="noopener">📄 PDF'i Aç</a>
             <a class="dugme d-ikinci" id="pdfIndir" href="#/kayit/${k.id}" download="${esc(dosyaAdi(k))}">⬇️ İndir</a>
-            <button class="dugme d-ikinci" id="paylas">📤 PDF'i Paylaş</button>
+            ${ROL === "yukleyen" && genis() ? "" : `<button class="dugme d-ikinci" id="paylas">📤 PDF'i Paylaş</button>`}
             ${ROL === "yukleyen" && genis() && !MAIL_YOK.includes(k.tur) ? `<button class="dugme d-ikinci" id="mailHazirla">✉️ Mail hazırla</button>` : ""}
           </div>
           ${PDF_GOMULU ? `<iframe class="onizleme" id="onizleme" title="PDF önizleme"></iframe>` : ""}
@@ -658,7 +658,8 @@ async function sayfaKayit(id) {
     const on = document.getElementById("onizleme"), ac = document.getElementById("pdfAc"), ind = document.getElementById("pdfIndir");
     if (on) on.src = u; if (ac) ac.href = u; if (ind) ind.href = u;
   }).catch(() => { pdfImza(k).then((u) => { const on = document.getElementById("onizleme"); if (on) on.src = u; }).catch(() => {}); });
-  document.getElementById("paylas").onclick = async () => {
+  const paylasB = document.getElementById("paylas");
+  if (paylasB) paylasB.onclick = async () => {
     await hazir;
     if (dosya && navigator.canShare && navigator.canShare({ files: [dosya] })) {
       try { await navigator.share({ files: [dosya], title: k.baslik }); }
