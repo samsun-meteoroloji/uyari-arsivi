@@ -395,7 +395,7 @@ const gonderRozeti = (k) => bolgeMuduruMu() && GONDERILEBILIR.includes(k.tur) &&
 function oge(k, o = {}) {
   const t = T[k.tur];
   const tarihGoster = o.tarihGoster ?? ["il", "deniz"].includes(k.tur);
-  const yeni = Date.now() - new Date(k.tarih) < 2 * 3600 * 1000 ? `<span class="rozet yeni">YENİ</span>` : "";
+  const yeni = Date.now() - new Date(k.yuklemeZamani || k.tarih) < 2 * 3600 * 1000 ? `<span class="rozet yeni">YENİ</span>` : "";
   const etiket = k.tur === "il" ? k.il : k.tur === "deniz" && k.il ? "Deniz · " + k.il : t.ad;
   const ozet = k.metin ? `<p class="ozet">${esc(k.metin)}</p>` : "";
   return `<a class="oge t-${t.renk}" href="#/kayit/${k.id}">
@@ -434,7 +434,15 @@ function sayfaBugun() {
   if (FILTRE === "Deniz") FILTRE = "Tümü";
   const cipler = ["Tümü", ...AYAR.iller];
   const sonYuk = [...TUM].sort((a, b) => new Date(b.yuklemeZamani) - new Date(a.yuklemeZamani))[0];
-  const sonSaat = sonYuk ? new Date(sonYuk.yuklemeZamani).toLocaleTimeString("tr-TR", { timeZone: "Europe/Istanbul", hour: "2-digit", minute: "2-digit" }) : "—";
+  const sonSaat = (() => {
+    if (!sonYuk) return "—";
+    const z = new Date(sonYuk.yuklemeZamani), opt = { timeZone: "Europe/Istanbul" };
+    const saat = z.toLocaleTimeString("tr-TR", { ...opt, hour: "2-digit", minute: "2-digit" });
+    const gun = z.toLocaleDateString("sv-SE", opt);                       // YYYY-MM-DD (İstanbul)
+    if (gun === AYAR.bugun) return saat;                                    // bugün yüklendiyse yalnız saat
+    const dun = new Date(new Date(AYAR.bugun + "T12:00:00+03:00").getTime() - 86400000).toLocaleDateString("sv-SE", opt);
+    return (gun === dun ? "Dün " : z.toLocaleDateString("tr-TR", { ...opt, day: "numeric", month: "short" }) + " ") + saat;
+  })();
   const gunKisa = new Date(AYAR.bugun + "T12:00:00+03:00").toLocaleDateString("tr-TR", { timeZone: "Europe/Istanbul", day: "numeric", month: "long", weekday: "long" });
   el().innerHTML = `
     <div class="ozet-seridi sadece-web">
