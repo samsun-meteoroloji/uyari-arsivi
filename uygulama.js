@@ -446,8 +446,8 @@ function sayfaBugun() {
   const gunKisa = new Date(AYAR.bugun + "T12:00:00+03:00").toLocaleDateString("tr-TR", { timeZone: "Europe/Istanbul", day: "numeric", month: "long", weekday: "long" });
   el().innerHTML = `
     <div class="ozet-seridi sadece-web">
-      <div class="tile"><div class="ik">📅</div><div><b class="kucuk">${gunKisa}</b><span>Bugün</span></div></div>
-      <div class="tile"><div class="ik" style="background:#e8f6ee">🕐</div><div><b>${sonSaat}</b><span>Son yükleme</span></div></div>
+      <div class="tile"><div class="ik">📅</div><div><b class="kucuk">${gunKisa}</b><span class="tile-et">Bugün</span></div></div>
+      <div class="tile"><div class="ik" style="background:#e8f6ee">🕐</div><div><b class="kucuk daha-kucuk">${sonSaat}</b><span class="tile-et">Son yükleme</span></div></div>
     </div>
     <input class="arama" id="ara" type="search" placeholder="Ara: uyarı no, il veya metin…">
     <div id="aramaSonuc"></div>
