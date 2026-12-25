@@ -358,6 +358,7 @@ function tercihlerAc() {
         <b>${yazi + 1} / ${YAZI_KADEME}</b>
         <button type="button" data-yazi-adim="1" ${yazi >= YAZI_KADEME - 1 ? "disabled" : ""} aria-label="Büyüt">A+</button></div></div>
       <div class="tercih-blok"><span>Bildirimler</span><div id="tBildirim"><p class="tercih-not">Yükleniyor…</p></div></div>
+      ${ROL === "yonetici" ? `<a class="dugme d-ana genis" style="margin-bottom:10px" href="#/kullanicilar" data-kapat>👥 Kullanıcılar</a>` : ""}
       ${sifreDegistirir() ? `<a class="dugme d-ikinci genis" href="#/sifre" data-kapat>🔑 Şifremi değiştir</a>` : ""}
       <div class="onay-kutu-dugme"><button type="button" class="dugme d-ana" data-kapat>Kapat</button></div></div>`;
     bildirimAyar(k).catch(() => {});
