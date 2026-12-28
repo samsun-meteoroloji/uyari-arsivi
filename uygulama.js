@@ -359,6 +359,7 @@ function tercihlerAc() {
         <button type="button" data-yazi-adim="1" ${yazi >= YAZI_KADEME - 1 ? "disabled" : ""} aria-label="Büyüt">A+</button></div></div>
       <div class="tercih-blok"><span>Bildirimler</span><div id="tBildirim"><p class="tercih-not">Yükleniyor…</p></div></div>
       ${ROL === "yonetici" ? `<a class="dugme d-ana genis" style="margin-bottom:10px" href="#/kullanicilar" data-kapat>👥 Kullanıcılar</a>` : ""}
+      ${TOPLU_SIL_YETKILI() && genis() ? `<a class="dugme d-ikinci genis" style="margin-bottom:10px" href="#/toplusil" data-kapat>🗑️ Toplu sil</a>` : ""}
       ${sifreDegistirir() ? `<a class="dugme d-ikinci genis" href="#/sifre" data-kapat>🔑 Şifremi değiştir</a>` : ""}
       <div class="onay-kutu-dugme"><button type="button" class="dugme d-ana" data-kapat>Kapat</button></div></div>`;
     bildirimAyar(k).catch(() => {});
@@ -387,6 +388,7 @@ function menuCiz() {
   document.getElementById("menu").innerHTML =
     MENU.filter((m) => !m.mobilde).map((m) => `<a href="${m.yol}" class="${m.yol === k ? "aktif" : ""}">${m.ad}</a>`).join("") +   // web: il/deniz klasörleri yalnızca mobil alt menüde (Bugün ve Arşiv zaten var)
     (ROL === "mudur" || ROL === "yukleyen" ? `<a href="#/onay" class="${k === "#/onay" ? "aktif" : ""}">✅ Onay${TUM.filter(onayBekliyor).length ? ` (${TUM.filter(onayBekliyor).length})` : ""}</a>` : "") +
+    (TOPLU_SIL_YETKILI() && genis() ? `<a href="#/toplusil" class="${k === "#/toplusil" ? "aktif" : ""}">🗑️ Toplu sil</a>` : "") +
     (ROL === "yonetici" ? `<a href="#/kullanicilar" class="${k === "#/kullanicilar" ? "aktif" : ""}">👥 Kullanıcılar</a>` : "") +
     (ROL === "yukleyen" ? `<a href="#/klasor" class="ykl ${k === "#/yukle" || k === "#/klasor" ? "aktif" : ""}">＋ Yükle</a>` : "") +
     kullaniciHtml("kullanici-web");
@@ -1605,6 +1607,82 @@ async function bildirimAyar(kap) {          // Tercihler penceresindeki "Bildiri
 }
 
 /* ---------- Yönlendirme ---------- */
+// ---- Toplu silme: tarih aralığı + kategori seçimi (yalnızca yönetici ve düzenleyen hesap, yalnızca bilgisayarda) ----
+const TOPLU_SIL_YETKILI = () => ROL === "yonetici" || ROL === "duzenleyen";
+const TS = { bas: "", bit: "", turler: new Set() };
+const trGun = (iso) => new Date(iso).toLocaleDateString("sv-SE", { timeZone: "Europe/Istanbul" });   // yyyy-aa-gg
+function topluSecilen() {
+  if (!TS.bas || !TS.bit || !TS.turler.size) return [];
+  const a = new Date(TS.bas + "T00:00:00+03:00").getTime(), b = new Date(TS.bit + "T23:59:59.999+03:00").getTime();
+  return TUM.filter((k) => TS.turler.has(k.tur) && new Date(k.tarih).getTime() >= a && new Date(k.tarih).getTime() <= b);
+}
+function sayfaTopluSil() {
+  if (!TOPLU_SIL_YETKILI()) { el().innerHTML = `<p class="bos">Bu sayfa yalnızca yetkili hesaplar içindir.</p>`; return; }
+  if (!genis()) { el().innerHTML = `<h2>🗑️ Toplu sil</h2><p class="bos">Toplu silme yalnızca bilgisayardan yapılır.</p>`; return; }
+  const turler = Object.keys(T);
+  const say = {}; TUM.forEach((k) => { say[k.tur] = (say[k.tur] || 0) + 1; });
+  el().innerHTML = `<h2>🗑️ Toplu sil</h2>
+    <div class="kart dar" style="max-width:720px">
+      <p style="margin-top:0;color:var(--soluk)">Seçtiğiniz <b>tarih aralığındaki</b> ve <b>kategorilerdeki</b> tüm kayıtlar PDF/görsel dosyalarıyla birlikte kalıcı olarak silinir. Silinen geri getirilemez.</p>
+      <div class="ts-satir"><label>Başlangıç tarihi<input type="date" id="tsBas" value="${TS.bas}"></label><label>Bitiş tarihi<input type="date" id="tsBit" value="${TS.bit}"></label></div>
+      <div class="ts-kombo" id="tsKombo"><span class="ts-etiket">Kategoriler</span>
+        <button type="button" class="ts-dugme" id="tsAc" aria-haspopup="listbox"></button>
+        <div class="ts-liste" id="tsListe" hidden>
+          <div class="ts-ust"><button type="button" class="dugme d-ikinci kucuk" id="tsHepsi">Tümünü seç</button><button type="button" class="dugme d-ikinci kucuk" id="tsTemiz">Temizle</button></div>
+          ${turler.map((t) => `<label class="ts-secenek"><input type="checkbox" value="${t}" ${TS.turler.has(t) ? "checked" : ""}> <span>${T[t].ikon || ""} ${esc(T[t].coklu || T[t].ad)}</span><em>${say[t] || 0}</em></label>`).join("")}
+        </div></div>
+      <div id="tsOzet" class="ts-ozet"></div>
+      <div class="ts-dugmeler"><button type="button" class="dugme d-ikinci" id="tsCsv">📄 Listeyi indir (CSV)</button><button type="button" class="dugme d-tehlike" id="tsSil">🗑️ Seçilenleri sil</button></div>
+    </div>`;
+  const ozet = () => {
+    const l = topluSecilen(), ad = TS.turler.size === turler.length ? "Tümü" : TS.turler.size ? `${TS.turler.size} kategori seçili` : "Kategori seçin";
+    document.getElementById("tsAc").textContent = ad + "  ▾";
+    const sayac = {}; l.forEach((k) => { sayac[k.tur] = (sayac[k.tur] || 0) + 1; });
+    document.getElementById("tsOzet").innerHTML = !TS.bas || !TS.bit ? `<p class="kucuk-not">Başlangıç ve bitiş tarihini seçin.</p>` : TS.bas > TS.bit ? `<p style="color:#b42318">Başlangıç tarihi bitişten sonra olamaz.</p>`
+      : `<b>${l.length}</b> kayıt silinecek${l.length ? `<ul>${Object.entries(sayac).map(([t, n]) => `<li>${esc(T[t].coklu || T[t].ad)}: <b>${n}</b></li>`).join("")}</ul>` : "."}`;
+    document.getElementById("tsSil").disabled = !l.length || TS.bas > TS.bit; document.getElementById("tsCsv").disabled = !l.length;
+  };
+  const kombo = document.getElementById("tsKombo"), liste = document.getElementById("tsListe");
+  document.getElementById("tsAc").onclick = () => { liste.hidden = !liste.hidden; };
+  document.addEventListener("click", function kapat(e) { if (!document.body.contains(kombo)) return document.removeEventListener("click", kapat); if (!kombo.contains(e.target)) liste.hidden = true; });
+  liste.addEventListener("change", () => { TS.turler = new Set([...liste.querySelectorAll("input:checked")].map((i) => i.value)); ozet(); });
+  document.getElementById("tsHepsi").onclick = () => { liste.querySelectorAll("input").forEach((i) => { i.checked = true; }); TS.turler = new Set(turler); ozet(); };
+  document.getElementById("tsTemiz").onclick = () => { liste.querySelectorAll("input").forEach((i) => { i.checked = false; }); TS.turler = new Set(); ozet(); };
+  document.getElementById("tsBas").onchange = (e) => { TS.bas = e.target.value; ozet(); };
+  document.getElementById("tsBit").onchange = (e) => { TS.bit = e.target.value; ozet(); };
+  document.getElementById("tsCsv").onclick = () => {
+    const q = (v) => '"' + String(v ?? "").replace(/"/g, '""') + '"';
+    const sat = [["Başlık", "Tür", "İl", "No", "Tarih", "Yükleme zamanı"].map(q).join(";")].concat(topluSecilen().map((k) => [k.baslik, T[k.tur].ad, k.il, k.no, tarihYaz(k.tarih), k.yuklemeZamani ? tarihYaz(k.yuklemeZamani) : ""].map(q).join(";")));
+    const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob(["\ufeff" + sat.join("\r\n")], { type: "text/csv;charset=utf-8" }));
+    a.download = `silinecek-kayitlar-${TS.bas}_${TS.bit}.csv`; document.body.appendChild(a); a.click(); a.remove();
+  };
+  document.getElementById("tsSil").onclick = async () => {
+    const l = topluSecilen(); if (!l.length) return;
+    const soru = onayKutusu(`<b>${l.length}</b> kayıt (${esc(TS.bas)} – ${esc(TS.bit)}) PDF/görselleriyle birlikte <b>kalıcı olarak silinecek</b>.<br>Silinen geri getirilemez. Onaylamak için kutuya <b>SİL</b> yazın.<br><input id="tsOnay" type="text" autocomplete="off" style="width:100%;margin-top:10px;padding:10px;border:1px solid var(--cizgi);border-radius:10px;font:600 17px sans-serif">`, "Sil", "Vazgeç", true);
+    const girdi = document.getElementById("tsOnay");
+    const ok = await soru;
+    if (!ok) return;
+    if (String((girdi && girdi.value) || "").trim().toLocaleUpperCase("tr-TR") !== "SİL") { bildir("Onay yazısı hatalı, silinmedi", 3500); return; }
+    const d = document.getElementById("tsSil"); d.disabled = true;
+    let silinen = 0, hata = "";
+    try {
+      for (let i = 0; i < l.length; i += 50) {
+        const parca = l.slice(i, i + 50);
+        const { data, error } = await sb.from("kayitlar").delete().in("id", parca.map((k) => k.id)).select("id,pdf_yol,jpeg_yol");
+        if (error) throw new Error(hataMetni(error));
+        if (!data.length) throw new Error("Bu işlem için yetkiniz yok. Çıkış yapıp yeniden giriş yapın.");
+        const yollar = data.flatMap((k) => [k.pdf_yol, k.jpeg_yol]).filter(Boolean);
+        if (yollar.length) await sb.storage.from("pdf").remove(yollar);
+        silinen += data.length; bildir(`Siliniyor… ${silinen}/${l.length}`, 2500);
+      }
+    } catch (e) { hata = e.message; }
+    await verileriYukle(true).catch(() => {});
+    await onayKutusu(hata ? `${silinen} kayıt silindi, sonra hata oluştu: ${esc(hata)}` : `${silinen} kayıt silindi.`, "Tamam", "Kapat");
+    sayfaTopluSil();
+  };
+  ozet();
+}
+
 // ---- Sistem yöneticisi: kullanıcı listesi, bildirim durumu, şifre sıfırlama ----
 const SIFRE_HARF = "abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 const sifreUret = () => { const b = new Uint32Array(12); crypto.getRandomValues(b); return [...b].map((x) => SIFRE_HARF[x % SIFRE_HARF.length]).join(""); };
@@ -1673,6 +1751,7 @@ async function yonlendir() {
     case "sifre": return sayfaSifre();
     case "onay": return sayfaOnay();
     case "kullanicilar": return sayfaKullanicilar();
+    case "toplusil": return sayfaTopluSil();
     default: sayfaBugun(); onayKarti(); return;
   }
 }
