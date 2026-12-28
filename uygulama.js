@@ -402,6 +402,14 @@ function menuCiz() {
 const onayRozeti = (k) => !ONAYLI_TURLER.includes(k.tur) ? "" : tamOnay(k) ? `<span class="rozet onay">✅ Onaylandı</span>` : `<span class="rozet bekle">⏳ Onay bekliyor${onaySayisi(k) ? ` · ${onaySayisi(k)}/${yonListe().length}` : ""}</span>`;
 const xRozeti = (k) => ROL === "duzenleyen" && k.xpay ? `<span class="rozet xpay">𝕏 Paylaşıldı</span>` : "";
 const gonderRozeti = (k) => bolgeMuduruMu() && GONDERILEBILIR.includes(k.tur) && k.gonderim ? `<span class="rozet gonder">📨 Gönderildi</span>` : "";
+// Liste öğesinin en altında yükleme saati: bugünse yalnızca saat, değilse tarih + saat
+function yuklemeSatiri(k) {
+  const z = k.yuklemeZamani || k.tarih; if (!z) return "";
+  const d = new Date(z), bugun = new Date().toLocaleDateString("tr-TR", { timeZone: "Europe/Istanbul" }) === d.toLocaleDateString("tr-TR", { timeZone: "Europe/Istanbul" });
+  const saat = d.toLocaleTimeString("tr-TR", { timeZone: "Europe/Istanbul", hour: "2-digit", minute: "2-digit" });
+  const gun = bugun ? "" : d.toLocaleDateString("tr-TR", { timeZone: "Europe/Istanbul", day: "numeric", month: "short" }) + " ";
+  return `<span class="yukleme-saat">🕒 Yükleme: ${gun}${saat}</span>`;
+}
 function oge(k, o = {}) {
   const t = T[k.tur];
   const tarihGoster = o.tarihGoster ?? ["il", "deniz"].includes(k.tur);
@@ -412,7 +420,7 @@ function oge(k, o = {}) {
     <div class="sira">
       <div><b>${esc(k.baslik)}</b>${tarihGoster ? `<span class="zaman">${tarihYaz(k.tarih)}</span>` : ""}</div>
       <div class="rozetler">${yeni}${onayRozeti(k)}${gonderRozeti(k)}${xRozeti(k)}<span class="rozet tur">${esc(etiket)}</span></div>
-    </div>${ozet}${MESAJLI.includes(k.tur) ? `<span class="mesaj-chip" data-id="${k.id}" role="button">📂 ${["Mesaj", "PDF", k.jpeg_yol ? "X görseli" : ""].filter(Boolean).join(" · ")}</span>` : ""}</a>`;
+    </div>${ozet}${yuklemeSatiri(k)}${MESAJLI.includes(k.tur) ? `<span class="mesaj-chip" data-id="${k.id}" role="button">📂 ${["Mesaj", "PDF", k.jpeg_yol ? "X görseli" : ""].filter(Boolean).join(" · ")}</span>` : ""}</a>`;
 }
 const MESAJLI = ["il", "deniz", "saatlik", "bilgi", "kurum", "degerlendirme"];
 const OPSIYONEL = ["bilgi", "kurum", "degerlendirme"];     // Vali Mesajı isteğe bağlı: boşsa uyarı çıkmaz

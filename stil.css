@@ -632,3 +632,5 @@ html[data-tema="koyu"] .gorsel-uyari{background:#3a1d1d;color:#f5b5b5}
 .kul-ad{display:flex;flex-direction:column;min-width:160px}
 .kul-bilgi{display:flex;gap:6px 18px;flex-wrap:wrap;font-size:14px;color:var(--soluk);flex:1}
 .kul-acik{color:#1b7a3a;font-weight:600}.kul-kapali{color:#a8500a;font-weight:600}
+
+.yukleme-saat{display:block;margin-top:6px;font-size:12.5px;color:var(--soluk)}
