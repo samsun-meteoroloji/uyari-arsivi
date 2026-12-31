@@ -6,7 +6,7 @@ const DENIZ_ILLERI = ["Kastamonu", "Ordu", "Samsun", "Sinop"];        // denize 
 if (T.deniz) T.deniz.ilGerekli = true;                                 // deniz uyarıları da il il ayrılır
 const ilListe = (tur) => (tur === "deniz" ? AYAR.iller.filter((x) => DENIZ_ILLERI.includes(x)) : AYAR.iller);
 const ilTamam = (r) => { const t = T[r.tur]; return !!t && (!t.ilGerekli || ilListe(r.tur).includes(r.il)); };
-if (!T.olcum) T.olcum = { ad: "Ölçüm Verileri", coklu: "Ölçüm Verileri", ikon: "📈", renk: "mavi", ilGerekli: false, noGerekli: false, metin: "Not", saatli: false };
+if (!T.olcum) T.olcum = { ad: "Ölçüm Verileri", coklu: "Ölçüm Verileri", ikon: "📈", renk: "mavi", ilGerekli: false, noGerekli: false, metin: "Vali Mesajı", saatli: false };
 if (!T.balikci) T.balikci = { ad: "Balıkçı Uyarısı", coklu: "Balıkçı Uyarıları", ikon: "🎣", renk: "deniz", ilGerekli: false, noGerekli: false, metin: "Not", saatli: false };   // yalnızca PDF, mesajsız
 // Bilgi Notu, Kurum Yazısı, Meteorolojik Değerlendirme (rapor türleri, yalnızca PDF, mesajsız)
 if (!T.bilgi) T.bilgi = { ad: "Bilgi Notu", coklu: "Bilgi Notları", ikon: "📝", renk: "mor", ilGerekli: false, noGerekli: false, metin: "Vali Mesajı", saatli: false };
@@ -424,9 +424,9 @@ function oge(k, o = {}) {
       <div class="rozetler">${yeni}${onayRozeti(k)}${gonderRozeti(k)}${xRozeti(k)}<span class="rozet tur">${esc(etiket)}</span></div>
     </div>${ozet}${yuklemeSatiri(k)}${MESAJLI.includes(k.tur) ? `<span class="mesaj-chip" data-id="${k.id}" role="button">📂 ${["Mesaj", "PDF", k.jpeg_yol ? "X görseli" : ""].filter(Boolean).join(" · ")}</span>` : ""}</a>`;
 }
-const MESAJLI = ["il", "deniz", "saatlik", "bilgi", "kurum", "degerlendirme"];
-const OPSIYONEL = ["bilgi", "kurum", "degerlendirme"];     // Vali Mesajı isteğe bağlı: boşsa uyarı çıkmaz
-const GONDERILEBILIR = MESAJLI;                              // "Valiliğe gönderildi" işareti (Bölge Müdürü) mesajlı tüm türlerde
+const MESAJLI = ["il", "deniz", "saatlik", "olcum", "bilgi", "kurum", "degerlendirme"];
+const OPSIYONEL = ["olcum", "bilgi", "kurum", "degerlendirme"];     // Vali Mesajı isteğe bağlı: boşsa uyarı çıkmaz
+const GONDERILEBILIR = MESAJLI.filter((x) => x !== "olcum");                              // "Valiliğe gönderildi" işareti (Bölge Müdürü) mesajlı tüm türlerde
 const GORSELLI = ["il", "deniz"];      // X (Twitter) görseli yalnızca uyarılarda olur, raporlarda yoktur
 const gorselAdi = (k) => k.baslik.replace(/[^\p{L}\p{N} ._-]/gu, "").trim() + (/\.png$/i.test(k.jpeg_yol || "") ? ".png" : ".jpg");
 const xMetni = (k) => k.baslik;
@@ -969,7 +969,9 @@ function sayfaYukle() {
       const ilD = T[tur.value].ilGerekli ? document.getElementById("il").value : "", noD = T[tur.value].noGerekli ? document.getElementById("no").value.trim() : "";
       const ad = tur.value === "il" ? `${noD || "?"} Nolu ${ilD} Uyarısı` : tur.value === "deniz" ? `${noD || "?"} Nolu ${ilD} Deniz Uyarısı` : T[tur.value].ad;
       const bosMetin = MESAJLI.includes(tur.value) && !OPSIYONEL.includes(tur.value) && !document.getElementById("metin").value.trim();
-      const html = `<p>Bu kayıt yüklenecek ve bildirim gönderilecek. Onaylıyor musunuz?</p><div class="baloncuklar"><span class="baloncuk ${bosMetin ? "uyari" : ""}">${T[tur.value].ikon} ${esc(ad)}${bosMetin ? " · ⚠️ Vali Mesajı boş" : ""}</span></div>`;
+      const metinYok = MESAJLI.includes(tur.value) && !document.getElementById("metin").value.trim();
+      if (!document.getElementById("pdf").files[0]) { durum.innerHTML = `<span class="hata">⚠️ PDF yüklemediniz. Önce PDF dosyasını seçin.</span>`; return; }
+      const html = `<p>Bu kayıt yüklenecek ve bildirim gönderilecek. Onaylıyor musunuz?</p><div class="baloncuklar"><span class="baloncuk ${bosMetin ? "uyari" : ""}">${T[tur.value].ikon} ${esc(ad)}${bosMetin ? " · ⚠️ Vali Mesajı yüklemediniz" : metinYok ? " · ℹ️ Vali Mesajı eklenmedi" : ""}</span></div>`;
       const sn = siraNotu([{ tur: tur.value, no: noD, tarih: document.getElementById("tarih").value }]);
       if (!(await onayKutusu(html + sn, "⬆️ Evet, yükle", "Vazgeç", true))) return;
     }
@@ -1286,7 +1288,7 @@ function sayfaKlasor() {
         r._gk = gk; await gorselKontrolEt(r, true);
       }
     }
-    durum.textContent = !pdfler.length ? (gorselListe.length ? "Görsel bırakıldı; eklemek için uyarının 🖼️ düğmesine basın." : "Seçilenler arasında PDF yok.")
+    durum.textContent = !pdfler.length ? (gorselListe.length ? "⚠️ PDF yüklemediniz: yalnızca görsel bırakıldı. X görseli, uyarının PDF'iyle birlikte yüklenir." : "⚠️ Seçilenler arasında PDF yok, PDF yüklemediniz.")
       : kalan.length > 1 ? `${kalan.length} görselin adı PDF'lerle eşleşmedi: ilgili uyarıda “🖼️ X görseli ekle”ye basıp seçin.` : "";
     const varOlan = D.satirlar.filter((r) => r.zatenVar && r.durum !== "tamam");
     if (pdfler.length && varOlan.length && !D.satirlar.some((r) => !r.zatenVar && r.durum !== "tamam")) {   // bırakılanların hepsi zaten sitede
@@ -1371,9 +1373,9 @@ function sayfaKlasor() {
     if (sor || liste.some(bos)) {
       const n = liste.filter(bos).length;
       const html = `<p>${liste.length === 1 ? "Bu dosya" : `Bu ${liste.length} dosya`} yüklenecek ve bildirim gönderilecek. Onaylıyor musunuz?</p>
-        <div class="baloncuklar">${liste.map((r) => `<span class="baloncuk ${bos(r) ? "uyari" : ""}">${(T[r.tur] || {}).ikon || ""} ${esc(onBaslik(r))}${bos(r) ? " · ⚠️ Vali Mesajı boş" : ""}${r.gorsel ? " · 🖼️" : GORSELLI.includes(r.tur) ? " · ⚠️ görselsiz" : ""}</span>`).join("")}</div>
+        <div class="baloncuklar">${liste.map((r) => `<span class="baloncuk ${bos(r) ? "uyari" : ""}">${(T[r.tur] || {}).ikon || ""} ${esc(onBaslik(r))}${bos(r) ? " · ⚠️ Vali Mesajı yüklemediniz" : MESAJLI.includes(r.tur) && !String(r.metin || "").trim() ? " · ℹ️ Vali Mesajı eklenmedi" : ""}${r.gorsel ? " · 🖼️" : ""}</span>`).join("")}</div>
         ${siraNotu(liste)}
-        ${n ? `<p class="kucuk-not">⚠️ ${n === 1 ? "Bir uyarının" : n + " uyarının"} Vali Mesajı boş: bildirim metinsiz gider, mesajı sonradan “Metni Düzelt” ile ekleyebilirsiniz.</p>` : ""}`;
+        ${n ? `<p class="kucuk-not" style="color:#b42318;font-weight:600">⚠️ ${n === 1 ? "Bir uyarı için" : n + " uyarı için"} Vali Mesajı yüklemediniz. Bildirim metinsiz gider; mesajı sonradan “Metni Düzelt” ile ekleyebilirsiniz.</p>` : ""}`;
       if (!(await onayKutusu(html, "⬆️ Evet, yükle", "Vazgeç", true))) return;
     }
     mesgul = true;
@@ -1658,11 +1660,11 @@ function sayfaTopluSil() {
   };
   document.getElementById("tsSil").onclick = async () => {
     const l = topluSecilen(); if (!l.length) return;
-    const soru = onayKutusu(`<b>${l.length}</b> kayıt (${esc(TS.bas)} – ${esc(TS.bit)}) PDF/görselleriyle birlikte <b>kalıcı olarak silinecek</b>.<br>Silinen geri getirilemez. Onaylamak için kutuya <b>SİL</b> yazın.<br><input id="tsOnay" type="text" autocomplete="off" style="width:100%;margin-top:10px;padding:10px;border:1px solid var(--cizgi);border-radius:10px;font:600 17px sans-serif">`, "Sil", "Vazgeç", true);
+    const soru = onayKutusu(`<b>${l.length}</b> kayıt (${esc(TS.bas)} – ${esc(TS.bit)}) PDF/görselleriyle birlikte <b>kalıcı olarak silinecek</b>.<br>Silinen geri getirilemez. Onaylamak için kutuya <b>SİL</b> (ya da SIL) yazın.<br><input id="tsOnay" type="text" autocomplete="off" style="width:100%;margin-top:10px;padding:10px;border:1px solid var(--cizgi);border-radius:10px;font:600 17px sans-serif">`, "Sil", "Vazgeç", true);
     const girdi = document.getElementById("tsOnay");
     const ok = await soru;
     if (!ok) return;
-    if (String((girdi && girdi.value) || "").trim().toLocaleUpperCase("tr-TR") !== "SİL") { bildir("Onay yazısı hatalı, silinmedi", 3500); return; }
+    if (!/^s[iıİI]l$/i.test(String((girdi && girdi.value) || "").trim())) { bildir("Onay yazısı hatalı, silinmedi", 3500); return; }
     const d = document.getElementById("tsSil"); d.disabled = true;
     let silinen = 0, hata = "";
     try {
@@ -1713,6 +1715,11 @@ async function sifreSifirla(eposta, dugme) {
   dugme.disabled = true;
   try {
     const { data, error } = await sb.functions.invoke("kullanici-sifre", { body: { eposta, sifre } });
+    if (error && error.context && typeof error.context.text === "function") {   // sunucunun gerçek hata mesajını göster
+      let ham = ""; try { ham = await error.context.text(); } catch (_) {}
+      let m = ""; try { m = JSON.parse(ham).hata || JSON.parse(ham).message || JSON.parse(ham).msg || ""; } catch (_) { m = ham.slice(0, 160); }
+      throw new Error(`${m || error.message} (kod ${error.context.status || "?"})`);
+    }
     if (error || !data || data.hata || !data.tamam) throw new Error((data && data.hata) || (error && error.message) || "İşlem başarısız");
     await kopyala(sifre);
     await onayKutusu(`<b>${esc(eposta)}</b> şifresi değiştirildi.<br><br>Yeni şifre: <b style="font:700 18px monospace">${esc(sifre)}</b><br><span style="color:var(--soluk);font-size:13px">Şifre panoya kopyalandı. Bu pencere kapanınca tekrar görüntülenemez.</span>`, "Tamam", "Kapat", true);
